@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CRUD Node.js + MongoDB</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      background-color: #f4f4f9;
+      color: #333;
+    }
+
+    h2 {
+      color: #444;
+    }
+
+    form {
+      margin-bottom: 30px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0px 2px 5px rgba(0,0,0,0.1);
+      max-width: 400px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+
+    button {
+      padding: 10px 15px;
+      margin-right: 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      background-color: #007bff;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    ul {
+      list-style-type: none;
+      padding: 0;
+      max-width: 600px;
+    }
+
+    li {
+      background: #fff;
+      margin-bottom: 10px;
+      padding: 12px 15px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0px 1px 4px rgba(0,0,0,0.1);
+    }
+
+    li button {
+      background-color: #28a745;
+    }
+
+    li button:hover {
+      background-color: #1e7e34;
+    }
+
+    li button.delete {
+      background-color: #dc3545;
+    }
+
+    li button.delete:hover {
+      background-color: #a71d2a;
+    }
+  </style>
+</head>
+<body>
+  <h2>Add / Update User</h2>
+  <form id="userForm">
+    <input type="text" id="name" placeholder="Name" required>
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="number" id="age" placeholder="Age" required>
+    <button type="submit">Add User</button>
+  </form>
+
+  <h2>Users List</h2>
+  <ul id="usersList"></ul>
+
+  <script>
+    const apiUrl = "http://localhost:5000/users";
+    const form = document.getElementById("userForm");
+    const usersList = document.getElementById("usersList");
+    let editUserId = null;
+
+    // Load users
+    async function loadUsers() {
+      const res = await fetch(apiUrl);
+      const users = await res.json();
+      usersList.innerHTML = "";
+      users.forEach(user => {
+        const li = document.createElement("li");
+        li.textContent = `${user.name} - ${user.email} - ${user.age} years`;
+
+        // Edit button
+        const editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+        editBtn.onclick = () => {
+          document.getElementById("name").value = user.name;
+          document.getElementById("email").value = user.email;
+          document.getElementById("age").value = user.age;
+          editUserId = user._id;
+          form.querySelector("button").textContent = "Update User";
+        };
+        li.appendChild(editBtn);
+
+        // Delete button
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "Delete";
+        delBtn.className = "delete";
+        delBtn.onclick = async () => {
+          await fetch(`${apiUrl}/${user._id}`, { method: "DELETE" });
+          loadUsers();
+        };
+        li.appendChild(delBtn);
+
+        usersList.appendChild(li);
+      });
+    }
+
+    // Add / Update user
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const userData = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        age: parseInt(document.getElementById("age").value)
+      };
+
+      if (editUserId) {
+        await fetch(`${apiUrl}/${editUserId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(userData)
+        });
+        editUserId = null;
+        form.querySelector("button").textContent = "Add User";
+      } else {
+        await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(userData)
+        });
+      }
+
+      form.reset();
+      loadUsers();
+    });
+
+    loadUsers();
+  </script>
+</body>
+</html>
